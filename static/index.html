@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stresstest-Simulator for Foretak</title>
+    <style>
+        :root {
+            --bg: #f5f6fa;
+            --card: #ffffff;
+            --primary: #1a56db;
+            --primary-hover: #1444b0;
+            --success: #057a55;
+            --danger: #c81e1e;
+            --warning: #c27803;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --border: #e5e7eb;
+            --radius: 8px;
+
+            --critical: #dc2626;
+            --critical-bg: #fee2e2;
+            --weak: #ea580c;
+            --weak-bg: #fff7ed;
+            --moderate: #ca8a04;
+            --moderate-bg: #fefce8;
+            --adequate: #16a34a;
+            --adequate-bg: #f0fdf4;
+            --strong: #059669;
+            --strong-bg: #ecfdf5;
+            --excellent: #0d9488;
+            --excellent-bg: #f0fdfa;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        header {
+            background: var(--primary);
+            color: #fff;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,.1);
+            flex-wrap: wrap;
+        }
+        header h1 { font-size: 1.3rem; font-weight: 600; }
+        header .badge {
+            font-size: .7rem;
+            background: rgba(255,255,255,.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        .header-actions { margin-left: auto; display: flex; gap: 8px; }
+        .header-actions .btn { font-size: .8rem; padding: 6px 14px; background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+        .header-actions .btn:hover { background: rgba(255,255,255,.25); }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 24px;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: .95rem;
+            color: var(--text-light);
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all .15s;
+        }
+        .tab:hover { color: var(--text); }
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            font-weight: 600;
+        }
+
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label {
+            display: block;
+            font-size: .85rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: var(--text-light);
+        }
+        .form-group .hint {
+            font-size: .75rem;
+            color: var(--text-light);
+            margin-top: 2px;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: .9rem;
+            font-family: inherit;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26,86,219,.1);
+        }
+        input.error { border-color: var(--danger); }
+        .error-msg { color: var(--danger); font-size: .78rem; margin-top: 2px; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: .9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background .15s;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-secondary { background: #e5e7eb; color: var(--text); }
+        .btn-secondary:hover { background: #d1d5db; }
+        .btn-info { background: #dbeafe; color: #1e40af; }
+        .btn-info:hover { background: #bfdbfe; }
+        .btn-sm { padding: 4px 12px; font-size: .8rem; }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .btn-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+        /* Slider */
+        .slider-group { display: flex; align-items: center; gap: 12px; }
+        .slider-group input[type="range"] {
+            flex: 1;
+            border: none;
+            box-shadow: none;
+            padding: 0;
+            accent-color: var(--primary);
+        }
+        .slider-group input[type="range"]:focus { box-shadow: none; }
+        .slider-value {
+            min-width: 60px;
+            text-align: center;
+            font-weight: 600;
+            font-size: .95rem;
+            color: var(--primary);
+        }
+
+        /* Resultat-bokser */
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .metric-box {
+            padding: 16px;
+            border-radius: var(--radius);
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .metric-box .label { font-size: .8rem; color: var(--text-light); margin-bottom: 4px; }
+        .metric-box .value { font-size: 1.6rem; font-weight: 700; }
+        .metric-box .sub { font-size: .78rem; color: var(--text-light); margin-top: 4px; }
+
+        /* Status badges */
+        .status {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: .78rem;
+            font-weight: 600;
+        }
+        .status-kritisk { background: var(--critical-bg); color: var(--critical); }
+        .status-svak { background: var(--weak-bg); color: var(--weak); }
+        .status-moderat { background: var(--moderate-bg); color: var(--moderate); }
+        .status-tilfreds { background: var(--adequate-bg); color: var(--adequate); }
+        .status-god { background: var(--strong-bg); color: var(--strong); }
+        .status-sterk { background: var(--excellent-bg); color: var(--excellent); }
+
+        /* Tabeller */
+        table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+        th {
+            text-align: left;
+            padding: 8px 12px;
+            font-size: .75rem;
+            text-transform: uppercase;
+            color: var(--text-light);
+            border-bottom: 2px solid var(--border);
+            font-weight: 600;
+        }
+        td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        tr:last-child td { border-bottom: none; }
+        td.right, th.right { text-align: right; }
+
+        /* Sensitivitetsmatrise */
+        .matrix-wrap { overflow-x: auto; }
+        .matrix { text-align: center; }
+        .matrix th, .matrix td { padding: 8px 10px; min-width: 90px; white-space: nowrap; }
+        .matrix td { font-weight: 600; font-size: .85rem; }
+        .matrix .cell-profit-high { background: #bbf7d0; color: #166534; }
+        .matrix .cell-profit { background: #dcfce7; color: #166534; }
+        .matrix .cell-marginal { background: #fef9c3; color: #854d0e; }
+        .matrix .cell-loss { background: #fee2e2; color: #991b1b; }
+        .matrix .cell-loss-severe { background: #fca5a5; color: #7f1d1d; }
+
+        /* Chart */
+        .chart-container { position: relative; height: 400px; margin-top: 8px; }
+        .chart-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+
+        /* Checkbox */
+        .checkbox-group { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+        .checkbox-group input[type="checkbox"] { width: auto; accent-color: var(--primary); }
+        .checkbox-group label { font-size: .85rem; color: var(--text); margin-bottom: 0; }
+
+        /* Info-boks */
+        .info-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            font-size: .85rem;
+            color: #1e40af;
+            margin-bottom: 16px;
+        }
+
+        /* Søkefelt for foretak */
+        .search-bar {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+        .search-bar .form-group { flex: 1; margin-bottom: 0; }
+        .search-bar .btn { height: 38px; white-space: nowrap; }
+        .company-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            background: var(--adequate-bg);
+            border: 1px solid #bbf7d0;
+            border-radius: var(--radius);
+            margin-top: 12px;
+            font-size: .9rem;
+        }
+        .company-info .name { font-weight: 600; }
+        .company-info .meta { color: var(--text-light); font-size: .8rem; }
+        .company-info.error-info {
+            background: var(--critical-bg);
+            border-color: #fca5a5;
+            color: var(--critical);
+        }
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(26,86,219,0.3);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Responsivt */
+        @media (max-width: 768px) {
+            .form-row { grid-template-columns: 1fr; }
+            .metric-grid { grid-template-columns: 1fr 1fr; }
+            .chart-container { height: 300px; }
+            header { padding: 12px 16px; }
+            .container { padding: 16px; }
+            .tabs { overflow-x: auto; }
+            .tab { white-space: nowrap; padding: 10px 14px; }
+        }
+
+        /* Print */
+        @media print {
+            header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .tabs, .btn, .btn-row, .header-actions, .slider-group, input, select, .checkbox-group, .no-print { display: none !important; }
+            .panel { display: block !important; page-break-before: always; }
+            .panel:first-of-type { page-break-before: auto; }
+            .card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
+            canvas { max-height: 350px; }
+            body { background: #fff; }
+            .container { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Stresstest-Simulator for Foretak</h1>
+        <span class="badge">Finanstilsynets terskelverdier</span>
+        <div class="header-actions no-print">
+            <button class="btn" onclick="window.print()">Skriv ut</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tabs no-print">
+            <button class="tab active" data-tab="icr" onclick="showTab('icr')">Rentedekningsgrad</button>
+            <button class="tab" data-tab="eiendom" onclick="showTab('eiendom')">Eiendomsutvikling</button>
+        </div>
+
+        <!-- ==================== MODUL 1: Rentedekningsgrad ==================== -->
+        <div id="panel-icr" class="panel active">
+            <div class="card">
+                <h2>Hent foretaksdata</h2>
+                <div class="info-box">
+                    Skriv inn organisasjonsnummer for å hente regnskapsdata automatisk fra Brønnøysundregistrene.
+                </div>
+                <div class="search-bar">
+                    <div class="form-group">
+                        <label for="org-nummer">Organisasjonsnummer</label>
+                        <input type="text" id="org-nummer" inputmode="numeric" placeholder="f.eks. 914778271" maxlength="11">
+                    </div>
+                    <button class="btn btn-primary" onclick="API.hentForetak()" id="btn-hent">Hent data</button>
+                </div>
+                <div id="company-result"></div>
+            </div>
+
+            <div class="card">
+                <h2>Foretaksdata</h2>
+                <div class="info-box">
+                    Legg inn nøkkeltall for foretaket. Rentedekningsgraden beregnes som (EBIT + Finansinntekter) / Rentekostnader,
+                    og viser om foretaket kan betjene gjelden under ulike rentenivåer.
+                    Tallene fylles automatisk ved oppslag, eller skriv inn manuelt.
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="icr-ebit">Driftsresultat (EBIT)</label>
+                        <input type="text" id="icr-ebit" inputmode="decimal" placeholder="f.eks. 15 000 000">
+                    </div>
+                    <div class="form-group">
+                        <label for="icr-avskrivninger">Avskrivninger</label>
+                        <input type="text" id="icr-avskrivninger" inputmode="decimal" placeholder="f.eks. 5 000 000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="icr-ebitda">EBITDA</label>
+                        <input type="text" id="icr-ebitda" inputmode="decimal" placeholder="Beregnes automatisk">
+                        <div class="hint">Fylles automatisk fra EBIT + Avskrivninger, eller skriv inn direkte</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="icr-finansinntekter">Finansinntekter</label>
+                        <input type="text" id="icr-finansinntekter" inputmode="decimal" placeholder="f.eks. 500 000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="icr-gjeld">Total rentebærende gjeld</label>
+                        <input type="text" id="icr-gjeld" inputmode="decimal" placeholder="f.eks. 80 000 000">
+                    </div>
+                    <div class="form-group">
+                        <label for="icr-rente">Gjennomsnittlig rentesats (%)</label>
+                        <input type="text" id="icr-rente" inputmode="decimal" placeholder="f.eks. 5,50">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Egendefinert stressnivå</label>
+                    <div class="slider-group">
+                        <span style="font-size:.85rem;color:var(--text-light)">0 pp</span>
+                        <input type="range" id="icr-stress-slider" min="0" max="10" step="0.25" value="0">
+                        <span style="font-size:.85rem;color:var(--text-light)">10 pp</span>
+                        <span class="slider-value" id="icr-stress-value">+0,00 pp</span>
+                    </div>
+                </div>
+                <div class="btn-row no-print">
+                    <button class="btn btn-primary" onclick="ICR.beregn()">Beregn</button>
+                    <button class="btn btn-secondary" onclick="ICR.nullstill()">Nullstill</button>
+                    <button class="btn btn-info" onclick="ICR.fyllEksempel()">Eksempel-data</button>
+                </div>
+            </div>
+
+            <div id="icr-resultater" style="display:none">
+                <div class="card">
+                    <h2>Resultat</h2>
+                    <div class="metric-grid">
+                        <div class="metric-box" id="icr-metric-ebit">
+                            <div class="label">ICR (EBIT-basert)</div>
+                            <div class="value">-</div>
+                            <div class="sub"></div>
+                        </div>
+                        <div class="metric-box" id="icr-metric-ebitda">
+                            <div class="label">ICR (EBITDA-basert)</div>
+                            <div class="value">-</div>
+                            <div class="sub"></div>
+                        </div>
+                        <div class="metric-box" id="icr-metric-breakeven">
+                            <div class="label">Break-even rentesats</div>
+                            <div class="value">-</div>
+                            <div class="sub">Rente der ICR = 1,0</div>
+                        </div>
+                        <div class="metric-box" id="icr-metric-kostnad">
+                            <div class="label">Årlig rentekostnad</div>
+                            <div class="value">-</div>
+                            <div class="sub">Ved nåværende rente</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Stressscenarioer</h2>
+                    <div style="overflow-x:auto">
+                        <table id="icr-tabell">
+                            <thead>
+                                <tr>
+                                    <th>Scenario</th>
+                                    <th class="right">Rentesats</th>
+                                    <th class="right">Rentekostnad</th>
+                                    <th class="right">ICR (EBIT)</th>
+                                    <th class="right">ICR (EBITDA)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Rentekurve</h2>
+                    <div class="chart-actions no-print">
+                        <button class="btn btn-sm btn-secondary" onclick="eksporterBilde('icr-chart','rentekurve.png')">Last ned bilde</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="icr-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Bankrav-sjekk</h2>
+                    <div style="overflow-x:auto">
+                        <table id="icr-bankrav">
+                            <thead>
+                                <tr>
+                                    <th>Krav</th>
+                                    <th>Terskel</th>
+                                    <th class="right">Basis</th>
+                                    <th class="right">+2 pp</th>
+                                    <th class="right">+4 pp</th>
+                                    <th class="right">+6 pp</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODUL 2: Eiendomsutvikling ==================== -->
+        <div id="panel-eiendom" class="panel">
+            <div class="card">
+                <h2>Prosjektinntekter</h2>
+                <div class="info-box">
+                    Beregn lønnsomhet for et eiendomsutviklingsprosjekt. Verktøyet bruker bransjens kostnadskomponenter
+                    og stresser mot prisfall og kostnadsøkninger.
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="re-pris-kvm">Forventet salgspris per kvm (NOK)</label>
+                        <input type="text" id="re-pris-kvm" inputmode="decimal" placeholder="f.eks. 85 000">
+                    </div>
+                    <div class="form-group">
+                        <label for="re-areal">Totalt salgbart areal (kvm)</label>
+                        <input type="text" id="re-areal" inputmode="decimal" placeholder="f.eks. 2 500">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="re-utleie">Utleieinntekter (NOK)</label>
+                        <input type="text" id="re-utleie" inputmode="decimal" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="re-ek-andel">Egenkapitalandel (%)</label>
+                        <input type="text" id="re-ek-andel" inputmode="decimal" placeholder="f.eks. 30">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Prosjektkostnader</h2>
+                <div class="checkbox-group no-print">
+                    <input type="checkbox" id="re-auto-kostnader" onchange="EIENDOM.autoKostnader()">
+                    <label for="re-auto-kostnader">Beregn typiske kostnader fra entreprisekostnad</label>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="re-tomt">Tomtekostnad</label>
+                        <input type="text" id="re-tomt" inputmode="decimal" placeholder="f.eks. 25 000 000">
+                    </div>
+                    <div class="form-group">
+                        <label for="re-entreprise">Entreprisekostnad</label>
+                        <input type="text" id="re-entreprise" inputmode="decimal" placeholder="f.eks. 130 000 000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="re-prosjektering">Prosjekteringskostnad</label>
+                        <input type="text" id="re-prosjektering" inputmode="decimal" placeholder="f.eks. 18 000 000">
+                        <div class="hint re-pct-hint" data-pct="12">Typisk 8-12 % av entreprise</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="re-finans">Finansieringskostnad</label>
+                        <input type="text" id="re-finans" inputmode="decimal" placeholder="f.eks. 8 000 000">
+                        <div class="hint re-pct-hint" data-pct="4">Typisk 3-5 % av entreprise</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="re-salg">Salgs-/markedsføringskostnad</label>
+                        <input type="text" id="re-salg" inputmode="decimal" placeholder="f.eks. 6 000 000">
+                        <div class="hint re-pct-hint" data-pct="3">Typisk 2-4 % av entreprise</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="re-avgifter">Offentlige avgifter og gebyrer</label>
+                        <input type="text" id="re-avgifter" inputmode="decimal" placeholder="f.eks. 4 000 000">
+                        <div class="hint re-pct-hint" data-pct="2.5">Typisk 2-3 % av entreprise</div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="re-uforutsett">Uforutsette kostnader</label>
+                        <input type="text" id="re-uforutsett" inputmode="decimal" placeholder="f.eks. 10 000 000">
+                        <div class="hint re-pct-hint" data-pct="7">Typisk 5-10 % av entreprise</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="re-byggerente">Byggelånsrente (%)</label>
+                        <input type="text" id="re-byggerente" inputmode="decimal" placeholder="f.eks. 6,0">
+                    </div>
+                </div>
+                <div class="btn-row no-print">
+                    <button class="btn btn-primary" onclick="EIENDOM.beregn()">Beregn</button>
+                    <button class="btn btn-secondary" onclick="EIENDOM.nullstill()">Nullstill</button>
+                    <button class="btn btn-info" onclick="EIENDOM.fyllEksempel()">Eksempel-data</button>
+                </div>
+            </div>
+
+            <div id="re-resultater" style="display:none">
+                <div class="card">
+                    <h2>Lønnsomhetsresultat</h2>
+                    <div class="metric-grid">
+                        <div class="metric-box" id="re-metric-margin">
+                            <div class="label">Prosjektmargin</div>
+                            <div class="value">-</div>
+                            <div class="sub"></div>
+                        </div>
+                        <div class="metric-box" id="re-metric-fortjeneste">
+                            <div class="label">Fortjeneste</div>
+                            <div class="value">-</div>
+                            <div class="sub"></div>
+                        </div>
+                        <div class="metric-box" id="re-metric-ek">
+                            <div class="label">Avkastning på EK</div>
+                            <div class="value">-</div>
+                            <div class="sub"></div>
+                        </div>
+                        <div class="metric-box" id="re-metric-ltv">
+                            <div class="label">Belåningsgrad (LTV)</div>
+                            <div class="value">-</div>
+                            <div class="sub"></div>
+                        </div>
+                    </div>
+                    <div class="metric-grid">
+                        <div class="metric-box" id="re-metric-breakeven">
+                            <div class="label">Break-even salgspris per kvm</div>
+                            <div class="value">-</div>
+                            <div class="sub">Pris der margin = 0 %</div>
+                        </div>
+                        <div class="metric-box" id="re-metric-total-inntekt">
+                            <div class="label">Total inntekt</div>
+                            <div class="value">-</div>
+                        </div>
+                        <div class="metric-box" id="re-metric-total-kostnad">
+                            <div class="label">Total kostnad</div>
+                            <div class="value">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Kostnadsfordeling</h2>
+                    <div class="chart-actions no-print">
+                        <button class="btn btn-sm btn-secondary" onclick="eksporterBilde('re-waterfall-chart','kostnadsfordeling.png')">Last ned bilde</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="re-waterfall-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Sensitivitetsanalyse</h2>
+                    <p style="font-size:.85rem;color:var(--text-light);margin-bottom:12px">Prosjektmargin (%) ved ulike kombinasjoner av prisendring og kostnadsendring</p>
+                    <div class="matrix-wrap">
+                        <table class="matrix" id="re-sensitivitet"></table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Stresstest-scenarioer</h2>
+                    <div class="chart-actions no-print">
+                        <button class="btn btn-sm btn-secondary" onclick="eksporterBilde('re-stress-chart','stresstest.png')">Last ned bilde</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="re-stress-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+    <script>
+    /* ==================== Konstanter ==================== */
+    const THRESHOLDS = [
+        { min: 3.0, klasse: 'status-sterk',    tekst: 'Sterk' },
+        { min: 2.5, klasse: 'status-god',       tekst: 'God' },
+        { min: 1.8, klasse: 'status-tilfreds',  tekst: 'Tilfredsstillende' },
+        { min: 1.5, klasse: 'status-moderat',   tekst: 'Moderat risiko' },
+        { min: 1.0, klasse: 'status-svak',      tekst: 'Svak' },
+        { min: -Infinity, klasse: 'status-kritisk', tekst: 'Kritisk' }
+    ];
+
+    const STRESS_SCENARIOS = [
+        { navn: 'Basis',            pp: 0 },
+        { navn: 'Moderat stress',   pp: 2 },
+        { navn: 'Alvorlig stress',  pp: 4 },
+        { navn: 'Ekstrem stress',   pp: 6 }
+    ];
+
+    const BANKRAV = [
+        { navn: 'Obligasjonsfinansiering', terskel: 1.8 },
+        { navn: 'Bankfinansiering (normalt)', terskel: 2.0 },
+        { navn: 'Komfortabelt nivå', terskel: 2.5 },
+        { navn: 'Sterkt nivå', terskel: 3.0 }
+    ];
+
+    const STORAGE_KEY = 'stresstest_foretak_v1';
+
+    /* ==================== Verktøyfunksjoner ==================== */
+    function formaterNOK(tall) {
+        if (tall === null || tall === undefined || isNaN(tall)) return '';
+        return Math.round(tall).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+    }
+
+    function formaterDesimal(tall, desimaler) {
+        if (tall === null || isNaN(tall)) return '';
+        return tall.toFixed(desimaler || 2).replace('.', ',');
+    }
+
+    function formaterProsent(tall, desimaler) {
+        if (tall === null || isNaN(tall)) return '';
+        return tall.toFixed(desimaler || 2).replace('.', ',') + ' %';
+    }
+
+    function parseNorskTall(str) {
+        if (!str && str !== 0) return NaN;
+        str = String(str);
+        const cleaned = str.replace(/[\s\u00A0]/g, '').replace(',', '.').replace('%', '').trim();
+        return cleaned === '' ? NaN : parseFloat(cleaned);
+    }
+
+    function getStatus(icr) {
+        for (const t of THRESHOLDS) {
+            if (icr >= t.min) return t;
+        }
+        return THRESHOLDS[THRESHOLDS.length - 1];
+    }
+
+    function statusBadge(icr) {
+        const s = getStatus(icr);
+        return '<span class="status ' + s.klasse + '">' + s.tekst + '</span>';
+    }
+
+    function setMetricBox(id, value, color, sub) {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.querySelector('.value').textContent = value;
+        if (color) {
+            box.style.borderColor = color;
+            box.querySelector('.value').style.color = color;
+        } else {
+            box.style.borderColor = '';
+            box.querySelector('.value').style.color = '';
+        }
+        const subEl = box.querySelector('.sub');
+        if (subEl && sub !== undefined) subEl.innerHTML = sub;
+    }
+
+    function getVal(id) { return parseNorskTall(document.getElementById(id).value); }
+    function setVal(id, val) {
+        const el = document.getElementById(id);
+        if (typeof val === 'number' && !isNaN(val)) {
+            if (id.includes('rente') || id.includes('andel') || id === 're-byggerente') {
+                el.value = formaterDesimal(val, 2);
+            } else if (val >= 1000) {
+                el.value = formaterNOK(val);
+            } else {
+                el.value = formaterDesimal(val, 2);
+            }
+        } else {
+            el.value = '';
+        }
+    }
+
+    function clearErrors() {
+        document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+        document.querySelectorAll('.error-msg').forEach(el => el.remove());
+    }
+
+    function showError(id, msg) {
+        const el = document.getElementById(id);
+        el.classList.add('error');
+        const div = document.createElement('div');
+        div.className = 'error-msg';
+        div.textContent = msg;
+        el.parentNode.appendChild(div);
+    }
+
+    function getStatusColor(icr) {
+        if (icr >= 3.0) return 'var(--excellent)';
+        if (icr >= 2.5) return 'var(--strong)';
+        if (icr >= 1.8) return 'var(--adequate)';
+        if (icr >= 1.5) return 'var(--moderate)';
+        if (icr >= 1.0) return 'var(--weak)';
+        return 'var(--critical)';
+    }
+
+    function getStatusColorRaw(icr) {
+        if (icr >= 3.0) return '#0d9488';
+        if (icr >= 2.5) return '#059669';
+        if (icr >= 1.8) return '#16a34a';
+        if (icr >= 1.5) return '#ca8a04';
+        if (icr >= 1.0) return '#ea580c';
+        return '#dc2626';
+    }
+
+    /* ==================== API: Brønnøysundregistrene ==================== */
+    const PROXY_BASE = '/api';
+
+    const API = {
+        async hentForetak() {
+            const orgNr = document.getElementById('org-nummer').value.replace(/\s/g, '').trim();
+            if (!/^\d{9}$/.test(orgNr)) {
+                this.visResultat('Organisasjonsnummer må være 9 siffer', true);
+                return;
+            }
+
+            const btn = document.getElementById('btn-hent');
+            const resultDiv = document.getElementById('company-result');
+            btn.disabled = true;
+            resultDiv.innerHTML = '<div class="company-info"><span class="spinner"></span> Henter data fra Brønnøysundregistrene...</div>';
+
+            try {
+                // Hent firma-info og regnskap parallelt
+                const [enhetRes, regnskapRes] = await Promise.all([
+                    fetch(PROXY_BASE + '/enhet/' + orgNr),
+                    fetch(PROXY_BASE + '/regnskap/' + orgNr)
+                ]);
+
+                if (!enhetRes.ok) {
+                    throw new Error('Fant ikke foretak med org.nr. ' + orgNr);
+                }
+
+                const enhet = await enhetRes.json();
+                const firmanavn = enhet.navn || 'Ukjent';
+                const orgForm = enhet.organisasjonsform?.beskrivelse || '';
+                const bransje = enhet.naeringskode1?.beskrivelse || '';
+                const ansatte = enhet.antallAnsatte;
+
+                if (!regnskapRes.ok) {
+                    this.visResultat(firmanavn + ' (' + orgNr + ') — Fant ingen regnskapsdata i Regnskapsregisteret. ' +
+                        'Selskapet kan være unntatt rapportering, eller data er ikke tilgjengelig.', true);
+                    btn.disabled = false;
+                    return;
+                }
+
+                const regnskapListe = await regnskapRes.json();
+                if (!regnskapListe || regnskapListe.length === 0) {
+                    this.visResultat(firmanavn + ' — Ingen årsregnskap funnet', true);
+                    btn.disabled = false;
+                    return;
+                }
+
+                // Bruk nyeste selskapsregnskap
+                const regnskap = regnskapListe.find(r => r.regnskapstype === 'SELSKAP') || regnskapListe[0];
+                const periode = regnskap.regnskapsperiode;
+                const res = regnskap.resultatregnskapResultat || {};
+                const drift = res.driftsresultat || {};
+                const finRes = res.finansresultat || {};
+                const balanse = regnskap.egenkapitalGjeld || {};
+
+                // Ekstraher tall
+                const driftsresultat = drift.driftsresultat || 0;
+                const driftsinntekter = drift.driftsinntekter?.sumDriftsinntekter || 0;
+                const driftskostnader = drift.driftskostnad?.sumDriftskostnad || 0;
+                const finansinntekter = finRes.finansinntekt?.sumFinansinntekter || 0;
+                const finanskostnader = finRes.finanskostnad?.sumFinanskostnad || 0;
+                const sumGjeld = balanse.gjeldOversikt?.sumGjeld || 0;
+                const langsiktigGjeld = balanse.gjeldOversikt?.langsiktigGjeld?.sumLangsiktigGjeld || 0;
+
+                // Beregn gjennomsnittlig rente (estimat)
+                const rentebaerendeGjeld = sumGjeld > 0 ? sumGjeld : langsiktigGjeld;
+                let estimertRente = 5.0; // standard fallback
+                if (finanskostnader > 0 && rentebaerendeGjeld > 0) {
+                    estimertRente = (finanskostnader / rentebaerendeGjeld) * 100;
+                    if (estimertRente > 30) estimertRente = 5.0; // urealistisk, bruk fallback
+                    if (estimertRente < 0.5) estimertRente = 5.0;
+                }
+
+                // Fyll inn felter
+                setVal('icr-ebit', driftsresultat);
+                setVal('icr-finansinntekter', finansinntekter);
+                setVal('icr-gjeld', rentebaerendeGjeld);
+                setVal('icr-rente', estimertRente);
+
+                // EBITDA = vi har ikke avskrivninger separat i API, bruk driftsresultat som EBIT
+                // Clear avskrivninger og EBITDA slik at brukeren kan fylle inn manuelt
+                document.getElementById('icr-avskrivninger').value = '';
+                document.getElementById('icr-ebitda').value = '';
+
+                // Vis firma-info
+                const periodeStr = periode ? periode.fraDato + ' til ' + periode.tilDato : '';
+                resultDiv.innerHTML =
+                    '<div class="company-info">' +
+                    '<div>' +
+                    '<div class="name">' + firmanavn + '</div>' +
+                    '<div class="meta">' + orgForm + (bransje ? ' — ' + bransje : '') +
+                    (ansatte ? ' — ' + ansatte + ' ansatte' : '') +
+                    (periodeStr ? ' — Regnskap: ' + periodeStr : '') +
+                    '</div>' +
+                    '</div>' +
+                    '</div>';
+
+                // Info om manglende data
+                if (driftsresultat === 0 && driftsinntekter === 0) {
+                    resultDiv.innerHTML += '<div class="info-box" style="margin-top:8px">' +
+                        'Regnskapet inneholder begrenset data. Vennligst kontroller og juster tallene manuelt. ' +
+                        'Avskrivninger er ikke tilgjengelig i API — fyll inn manuelt for EBITDA-beregning.</div>';
+                } else {
+                    resultDiv.innerHTML += '<div class="info-box" style="margin-top:8px">' +
+                        'Data hentet. Avskrivninger og EBITDA er ikke tilgjengelig i API — fyll inn manuelt. ' +
+                        'Estimert rente (' + formaterDesimal(estimertRente, 2) + ' %) er beregnet fra finanskostnader/gjeld.</div>';
+                }
+
+            } catch (err) {
+                if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
+                    this.visResultat('Kunne ikke koble til serveren. Sjekk internettilkoblingen og prøv igjen.', true);
+                } else {
+                    this.visResultat(err.message, true);
+                }
+            }
+            btn.disabled = false;
+        },
+
+        visResultat(tekst, erFeil) {
+            document.getElementById('company-result').innerHTML =
+                '<div class="company-info' + (erFeil ? ' error-info' : '') + '">' + tekst + '</div>';
+        }
+    };
+
+    // Søk med Enter-tast
+    document.getElementById('org-nummer').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') API.hentForetak();
+    });
+
+    /* ==================== Tab-styring ==================== */
+    function showTab(name) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+        document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    }
+
+    /* ==================== MODUL 1: Rentedekningsgrad ==================== */
+    const ICR = {
+        chart: null,
+
+        beregn() {
+            clearErrors();
+            const ebit = getVal('icr-ebit');
+            const avskr = getVal('icr-avskrivninger');
+            let ebitda = getVal('icr-ebitda');
+            const finInn = getVal('icr-finansinntekter') || 0;
+            const gjeld = getVal('icr-gjeld');
+            const rente = getVal('icr-rente');
+            const stressPP = parseFloat(document.getElementById('icr-stress-slider').value);
+
+            let ok = true;
+            if (isNaN(ebit)) { showError('icr-ebit', 'Påkrevd felt'); ok = false; }
+            if (isNaN(gjeld) || gjeld <= 0) { showError('icr-gjeld', 'Må være større enn null'); ok = false; }
+            if (isNaN(rente) || rente <= 0) { showError('icr-rente', 'Må være større enn null'); ok = false; }
+            if (!ok) return;
+
+            if (isNaN(ebitda)) {
+                if (!isNaN(avskr)) {
+                    ebitda = ebit + avskr;
+                    setVal('icr-ebitda', ebitda);
+                } else {
+                    ebitda = ebit;
+                }
+            }
+
+            const baseRentekostnad = gjeld * (rente / 100);
+            const baseICR_ebit = (ebit + finInn) / baseRentekostnad;
+            const baseICR_ebitda = ebitda / baseRentekostnad;
+            const breakevenRente = ((ebit + finInn) / gjeld) * 100;
+
+            // Metric-bokser
+            setMetricBox('icr-metric-ebit', formaterDesimal(baseICR_ebit, 2),
+                getStatusColorRaw(baseICR_ebit), statusBadge(baseICR_ebit));
+            setMetricBox('icr-metric-ebitda', formaterDesimal(baseICR_ebitda, 2),
+                getStatusColorRaw(baseICR_ebitda), statusBadge(baseICR_ebitda));
+            setMetricBox('icr-metric-breakeven', formaterProsent(breakevenRente, 2),
+                breakevenRente <= rente ? '#dc2626' : '#059669', 'Rente der ICR = 1,0');
+            setMetricBox('icr-metric-kostnad', formaterNOK(baseRentekostnad) + ' NOK', null, 'Ved nåværende rente');
+
+            // Scenariotabell
+            const scenarioer = STRESS_SCENARIOS.map(s => {
+                const r = rente + s.pp;
+                const rk = gjeld * (r / 100);
+                return {
+                    navn: s.pp === 0 ? s.navn : s.navn + ' (+' + s.pp + ' pp)',
+                    rente: r,
+                    rentekostnad: rk,
+                    icrEbit: (ebit + finInn) / rk,
+                    icrEbitda: ebitda / rk
+                };
+            });
+
+            if (stressPP > 0) {
+                const r = rente + stressPP;
+                const rk = gjeld * (r / 100);
+                scenarioer.push({
+                    navn: 'Egendefinert (+' + formaterDesimal(stressPP, 2) + ' pp)',
+                    rente: r,
+                    rentekostnad: rk,
+                    icrEbit: (ebit + finInn) / rk,
+                    icrEbitda: ebitda / rk
+                });
+            }
+
+            const tbody = document.querySelector('#icr-tabell tbody');
+            tbody.innerHTML = scenarioer.map(s =>
+                '<tr>' +
+                '<td>' + s.navn + '</td>' +
+                '<td class="right">' + formaterProsent(s.rente, 2) + '</td>' +
+                '<td class="right">' + formaterNOK(s.rentekostnad) + '</td>' +
+                '<td class="right">' + formaterDesimal(s.icrEbit, 2) + '</td>' +
+                '<td class="right">' + formaterDesimal(s.icrEbitda, 2) + '</td>' +
+                '<td>' + statusBadge(s.icrEbit) + '</td>' +
+                '</tr>'
+            ).join('');
+
+            // Bankrav-tabell
+            const bankTbody = document.querySelector('#icr-bankrav tbody');
+            bankTbody.innerHTML = BANKRAV.map(krav => {
+                const cells = [0, 2, 4, 6].map(pp => {
+                    const r = rente + pp;
+                    const rk = gjeld * (r / 100);
+                    const icr = (ebit + finInn) / rk;
+                    const ok = icr >= krav.terskel;
+                    return '<td class="right" style="color:' + (ok ? '#059669' : '#dc2626') + ';font-weight:600">' +
+                        formaterDesimal(icr, 2) + (ok ? ' \u2713' : ' \u2717') + '</td>';
+                });
+                return '<tr><td>' + krav.navn + '</td><td>' + formaterDesimal(krav.terskel, 1) + '</td>' + cells.join('') + '</tr>';
+            }).join('');
+
+            // Graf
+            this.tegnGraf(ebit, finInn, ebitda, gjeld, rente);
+
+            document.getElementById('icr-resultater').style.display = '';
+            Lagring.lagre();
+        },
+
+        tegnGraf(ebit, finInn, ebitda, gjeld, rente) {
+            const startRente = Math.max(0.5, rente - 1);
+            const sluttRente = rente + 10;
+            const labels = [];
+            const ebitData = [];
+            const ebitdaData = [];
+
+            for (let r = startRente; r <= sluttRente; r += 0.5) {
+                labels.push(formaterDesimal(r, 1) + '%');
+                const rk = gjeld * (r / 100);
+                ebitData.push(rk > 0 ? (ebit + finInn) / rk : null);
+                ebitdaData.push(rk > 0 ? ebitda / rk : null);
+            }
+
+            const ctx = document.getElementById('icr-chart').getContext('2d');
+            if (this.chart) this.chart.destroy();
+
+            const annotations = {
+                kritisk: {
+                    type: 'line', scaleID: 'y', value: 1.0,
+                    borderColor: '#dc2626', borderWidth: 2, borderDash: [6, 6],
+                    label: { content: 'Kritisk (1,0)', display: true, position: 'start', font: { size: 11 }, color: '#dc2626', backgroundColor: 'rgba(255,255,255,0.8)' }
+                },
+                obligasjon: {
+                    type: 'line', scaleID: 'y', value: 1.8,
+                    borderColor: '#ca8a04', borderWidth: 1.5, borderDash: [4, 4],
+                    label: { content: 'Obligasjon (1,8)', display: true, position: 'start', font: { size: 11 }, color: '#ca8a04', backgroundColor: 'rgba(255,255,255,0.8)' }
+                },
+                komfortabel: {
+                    type: 'line', scaleID: 'y', value: 2.5,
+                    borderColor: '#16a34a', borderWidth: 1.5, borderDash: [4, 4],
+                    label: { content: 'Komfortabelt (2,5)', display: true, position: 'start', font: { size: 11 }, color: '#16a34a', backgroundColor: 'rgba(255,255,255,0.8)' }
+                },
+                sterk: {
+                    type: 'line', scaleID: 'y', value: 3.0,
+                    borderColor: '#0d9488', borderWidth: 1.5, borderDash: [4, 4],
+                    label: { content: 'Sterkt (3,0)', display: true, position: 'start', font: { size: 11 }, color: '#0d9488', backgroundColor: 'rgba(255,255,255,0.8)' }
+                }
+            };
+
+            this.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'ICR (EBIT-basert)',
+                            data: ebitData,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59,130,246,0.08)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 1.5,
+                            borderWidth: 2.5
+                        },
+                        {
+                            label: 'ICR (EBITDA-basert)',
+                            data: ebitdaData,
+                            borderColor: '#8b5cf6',
+                            fill: false,
+                            tension: 0.3,
+                            pointRadius: 1.5,
+                            borderWidth: 2,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        annotation: { annotations },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.dataset.label + ': ' + formaterDesimal(ctx.parsed.y, 2)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Rentesats (%)' } },
+                        y: { title: { display: true, text: 'Rentedekningsgrad' }, beginAtZero: true,
+                            suggestedMax: Math.max(5, Math.ceil(ebitData[0] || 5))
+                        }
+                    }
+                }
+            });
+        },
+
+        nullstill() {
+            ['icr-ebit','icr-avskrivninger','icr-ebitda','icr-finansinntekter','icr-gjeld','icr-rente'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('icr-stress-slider').value = 0;
+            document.getElementById('icr-stress-value').textContent = '+0,00 pp';
+            document.getElementById('icr-resultater').style.display = 'none';
+            clearErrors();
+        },
+
+        fyllEksempel() {
+            setVal('icr-ebit', 15000000);
+            setVal('icr-avskrivninger', 5000000);
+            setVal('icr-ebitda', 20000000);
+            setVal('icr-finansinntekter', 500000);
+            setVal('icr-gjeld', 80000000);
+            setVal('icr-rente', 5.50);
+            document.getElementById('icr-stress-slider').value = 0;
+            document.getElementById('icr-stress-value').textContent = '+0,00 pp';
+            clearErrors();
+        }
+    };
+
+    /* ==================== MODUL 2: Eiendomsutvikling ==================== */
+    const EIENDOM = {
+        waterfallChart: null,
+        stressChart: null,
+
+        autoKostnader() {
+            const checked = document.getElementById('re-auto-kostnader').checked;
+            if (!checked) return;
+            const entreprise = getVal('re-entreprise');
+            if (isNaN(entreprise) || entreprise <= 0) return;
+            setVal('re-prosjektering', entreprise * 0.12);
+            setVal('re-finans', entreprise * 0.04);
+            setVal('re-salg', entreprise * 0.03);
+            setVal('re-avgifter', entreprise * 0.025);
+            setVal('re-uforutsett', entreprise * 0.07);
+        },
+
+        beregn() {
+            clearErrors();
+            const prisKvm = getVal('re-pris-kvm');
+            const areal = getVal('re-areal');
+            const utleie = getVal('re-utleie') || 0;
+            const ekAndel = getVal('re-ek-andel');
+            const tomt = getVal('re-tomt') || 0;
+            const entreprise = getVal('re-entreprise');
+            const prosjektering = getVal('re-prosjektering') || 0;
+            const finans = getVal('re-finans') || 0;
+            const salg = getVal('re-salg') || 0;
+            const avgifter = getVal('re-avgifter') || 0;
+            const uforutsett = getVal('re-uforutsett') || 0;
+            const byggerente = getVal('re-byggerente');
+
+            let ok = true;
+            if (isNaN(prisKvm) || prisKvm <= 0) { showError('re-pris-kvm', 'Må være større enn null'); ok = false; }
+            if (isNaN(areal) || areal <= 0) { showError('re-areal', 'Må være større enn null'); ok = false; }
+            if (isNaN(ekAndel) || ekAndel <= 0 || ekAndel > 100) { showError('re-ek-andel', 'Må være mellom 1 og 100'); ok = false; }
+            if (isNaN(entreprise) || entreprise <= 0) { showError('re-entreprise', 'Må være større enn null'); ok = false; }
+            if (isNaN(byggerente) || byggerente <= 0) { showError('re-byggerente', 'Må være større enn null'); ok = false; }
+            if (!ok) return;
+
+            const totalInntekt = (prisKvm * areal) + utleie;
+            const kostnader = {
+                tomt, entreprise, prosjektering, finans, salg, avgifter, uforutsett
+            };
+            const totalKostnad = tomt + entreprise + prosjektering + finans + salg + avgifter + uforutsett;
+            const fortjeneste = totalInntekt - totalKostnad;
+            const margin = (fortjeneste / totalInntekt) * 100;
+            const egenkapital = totalKostnad * (ekAndel / 100);
+            const fremmedkapital = totalKostnad - egenkapital;
+            const ekAvkastning = (fortjeneste / egenkapital) * 100;
+            const ltv = (fremmedkapital / totalInntekt) * 100;
+            const breakevenPris = totalKostnad / areal;
+
+            // Metric-bokser
+            const marginFarge = margin >= 10 ? '#059669' : margin >= 5 ? '#16a34a' : margin >= 0 ? '#ca8a04' : '#dc2626';
+            setMetricBox('re-metric-margin', formaterProsent(margin, 1), marginFarge, margin >= 5 ? 'Akseptabel' : margin >= 0 ? 'Marginal' : 'Tap');
+            setMetricBox('re-metric-fortjeneste', formaterNOK(fortjeneste) + ' NOK',
+                fortjeneste >= 0 ? '#059669' : '#dc2626', '');
+            setMetricBox('re-metric-ek', formaterProsent(ekAvkastning, 1),
+                ekAvkastning >= 15 ? '#059669' : ekAvkastning >= 0 ? '#ca8a04' : '#dc2626', '');
+            setMetricBox('re-metric-ltv', formaterProsent(ltv, 1),
+                ltv <= 70 ? '#059669' : ltv <= 80 ? '#ca8a04' : '#dc2626', '');
+            setMetricBox('re-metric-breakeven', formaterNOK(breakevenPris) + ' NOK', null, 'Pris der margin = 0 %');
+            setMetricBox('re-metric-total-inntekt', formaterNOK(totalInntekt) + ' NOK');
+            setMetricBox('re-metric-total-kostnad', formaterNOK(totalKostnad) + ' NOK');
+
+            // Fossefallsdiagram
+            this.tegnVannfall(kostnader, totalKostnad, totalInntekt, fortjeneste);
+
+            // Sensitivitetsmatrise
+            this.byggSensitivitetsmatrise(totalInntekt, totalKostnad);
+
+            // Stresstest-graf
+            this.tegnStressGraf(totalInntekt, totalKostnad, fremmedkapital, byggerente, finans);
+
+            document.getElementById('re-resultater').style.display = '';
+            Lagring.lagre();
+        },
+
+        tegnVannfall(kostnader, totalKostnad, totalInntekt, fortjeneste) {
+            const labels = ['Tomt', 'Entreprise', 'Prosj.', 'Finans', 'Salg/MF', 'Avgifter', 'Uforutsett', 'Total kost.', 'Inntekt', 'Fortjeneste'];
+            const costArr = [kostnader.tomt, kostnader.entreprise, kostnader.prosjektering,
+                kostnader.finans, kostnader.salg, kostnader.avgifter, kostnader.uforutsett];
+
+            let running = 0;
+            const data = [];
+            const colors = [];
+
+            costArr.forEach(c => {
+                data.push([running, running + c]);
+                colors.push('#3b82f6');
+                running += c;
+            });
+
+            data.push([0, totalKostnad]);
+            colors.push('#1e3a5f');
+
+            data.push([0, totalInntekt]);
+            colors.push('#16a34a');
+
+            if (fortjeneste >= 0) {
+                data.push([totalKostnad, totalInntekt]);
+                colors.push('#059669');
+            } else {
+                data.push([totalInntekt, totalKostnad]);
+                colors.push('#dc2626');
+            }
+
+            const ctx = document.getElementById('re-waterfall-chart').getContext('2d');
+            if (this.waterfallChart) this.waterfallChart.destroy();
+
+            this.waterfallChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        backgroundColor: colors,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => {
+                                    const v = ctx.raw;
+                                    if (Array.isArray(v)) {
+                                        const diff = Math.abs(v[1] - v[0]);
+                                        return formaterNOK(diff) + ' NOK';
+                                    }
+                                    return formaterNOK(v) + ' NOK';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            title: { display: true, text: 'NOK' },
+                            ticks: {
+                                callback: v => formaterNOK(v)
+                            }
+                        }
+                    }
+                }
+            });
+        },
+
+        byggSensitivitetsmatrise(totalInntekt, totalKostnad) {
+            const prisEndringer = [0, -5, -10, -15, -20];
+            const kostEndringer = [0, 10, 20, 30];
+
+            let html = '<thead><tr><th></th>';
+            kostEndringer.forEach(k => {
+                html += '<th>Kostnad ' + (k === 0 ? 'basis' : '+' + k + '%') + '</th>';
+            });
+            html += '</tr></thead><tbody>';
+
+            prisEndringer.forEach(p => {
+                html += '<tr><th>Pris ' + (p === 0 ? 'basis' : p + '%') + '</th>';
+                kostEndringer.forEach(k => {
+                    const newInntekt = totalInntekt * (1 + p / 100);
+                    const newKostnad = totalKostnad * (1 + k / 100);
+                    const margin = ((newInntekt - newKostnad) / newInntekt) * 100;
+                    let cls;
+                    if (margin >= 10) cls = 'cell-profit-high';
+                    else if (margin >= 5) cls = 'cell-profit';
+                    else if (margin >= 0) cls = 'cell-marginal';
+                    else if (margin >= -10) cls = 'cell-loss';
+                    else cls = 'cell-loss-severe';
+                    html += '<td class="' + cls + '">' + formaterDesimal(margin, 1) + ' %</td>';
+                });
+                html += '</tr>';
+            });
+            html += '</tbody>';
+
+            document.getElementById('re-sensitivitet').innerHTML = html;
+        },
+
+        tegnStressGraf(totalInntekt, totalKostnad, fremmedkapital, byggerente, finansKost) {
+            const scenarioer = [
+                { navn: 'Basis', pris: 0, kost: 0, rente: 0 },
+                { navn: 'Kost +10%', pris: 0, kost: 10, rente: 0 },
+                { navn: 'Kost +20%', pris: 0, kost: 20, rente: 0 },
+                { navn: 'Pris -10%', pris: -10, kost: 0, rente: 0 },
+                { navn: 'Pris -15%', pris: -15, kost: 0, rente: 0 },
+                { navn: 'Rente +2pp', pris: 0, kost: 0, rente: 2 },
+                { navn: 'Rente +4pp', pris: 0, kost: 0, rente: 4 },
+                { navn: 'Kost+10%\nPris-10%', pris: -10, kost: 10, rente: 0 },
+                { navn: 'Kost+20%\nPris-15%\nRente+2pp', pris: -15, kost: 20, rente: 2 }
+            ];
+
+            const labels = scenarioer.map(s => s.navn);
+            const margins = scenarioer.map(s => {
+                const newInntekt = totalInntekt * (1 + s.pris / 100);
+                let newKostnad = totalKostnad * (1 + s.kost / 100);
+                if (s.rente > 0) {
+                    const ekstraFinans = fremmedkapital * (s.rente / 100);
+                    newKostnad += ekstraFinans;
+                }
+                return ((newInntekt - newKostnad) / newInntekt) * 100;
+            });
+
+            const colors = margins.map(m => m >= 5 ? '#16a34a' : m >= 0 ? '#ca8a04' : '#dc2626');
+
+            const ctx = document.getElementById('re-stress-chart').getContext('2d');
+            if (this.stressChart) this.stressChart.destroy();
+
+            this.stressChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Prosjektmargin (%)',
+                        data: margins,
+                        backgroundColor: colors,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        annotation: {
+                            annotations: {
+                                breakeven: {
+                                    type: 'line', scaleID: 'y', value: 0,
+                                    borderColor: '#dc2626', borderWidth: 2, borderDash: [6, 6],
+                                    label: { content: 'Break-even', display: true, position: 'end', font: { size: 11 }, color: '#dc2626', backgroundColor: 'rgba(255,255,255,0.8)' }
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => 'Margin: ' + formaterDesimal(ctx.parsed.y, 1) + ' %'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { maxRotation: 45 } },
+                        y: {
+                            title: { display: true, text: 'Prosjektmargin (%)' },
+                            ticks: { callback: v => formaterDesimal(v, 0) + ' %' }
+                        }
+                    }
+                }
+            });
+        },
+
+        nullstill() {
+            ['re-pris-kvm','re-areal','re-utleie','re-ek-andel','re-tomt','re-entreprise',
+             're-prosjektering','re-finans','re-salg','re-avgifter','re-uforutsett','re-byggerente'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('re-auto-kostnader').checked = false;
+            document.getElementById('re-resultater').style.display = 'none';
+            clearErrors();
+        },
+
+        fyllEksempel() {
+            setVal('re-pris-kvm', 85000);
+            setVal('re-areal', 2500);
+            setVal('re-utleie', 0);
+            setVal('re-ek-andel', 30);
+            setVal('re-tomt', 25000000);
+            setVal('re-entreprise', 130000000);
+            setVal('re-prosjektering', 18000000);
+            setVal('re-finans', 8000000);
+            setVal('re-salg', 6000000);
+            setVal('re-avgifter', 4000000);
+            setVal('re-uforutsett', 10000000);
+            setVal('re-byggerente', 6.0);
+            document.getElementById('re-auto-kostnader').checked = false;
+            clearErrors();
+        }
+    };
+
+    /* ==================== LocalStorage ==================== */
+    const Lagring = {
+        lagre() {
+            try {
+                const data = {
+                    icr: {
+                        ebit: getVal('icr-ebit'),
+                        avskrivninger: getVal('icr-avskrivninger'),
+                        ebitda: getVal('icr-ebitda'),
+                        finansinntekter: getVal('icr-finansinntekter'),
+                        gjeld: getVal('icr-gjeld'),
+                        rente: getVal('icr-rente'),
+                        stress: parseFloat(document.getElementById('icr-stress-slider').value)
+                    },
+                    eiendom: {
+                        prisKvm: getVal('re-pris-kvm'),
+                        areal: getVal('re-areal'),
+                        utleie: getVal('re-utleie'),
+                        ekAndel: getVal('re-ek-andel'),
+                        tomt: getVal('re-tomt'),
+                        entreprise: getVal('re-entreprise'),
+                        prosjektering: getVal('re-prosjektering'),
+                        finans: getVal('re-finans'),
+                        salg: getVal('re-salg'),
+                        avgifter: getVal('re-avgifter'),
+                        uforutsett: getVal('re-uforutsett'),
+                        byggerente: getVal('re-byggerente')
+                    },
+                    sistLagret: new Date().toISOString()
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) { /* localStorage utilgjengelig */ }
+        },
+
+        hent() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const d = JSON.parse(raw);
+
+                if (d.icr) {
+                    if (!isNaN(d.icr.ebit)) setVal('icr-ebit', d.icr.ebit);
+                    if (!isNaN(d.icr.avskrivninger)) setVal('icr-avskrivninger', d.icr.avskrivninger);
+                    if (!isNaN(d.icr.ebitda)) setVal('icr-ebitda', d.icr.ebitda);
+                    if (!isNaN(d.icr.finansinntekter)) setVal('icr-finansinntekter', d.icr.finansinntekter);
+                    if (!isNaN(d.icr.gjeld)) setVal('icr-gjeld', d.icr.gjeld);
+                    if (!isNaN(d.icr.rente)) setVal('icr-rente', d.icr.rente);
+                    if (!isNaN(d.icr.stress)) {
+                        document.getElementById('icr-stress-slider').value = d.icr.stress;
+                        document.getElementById('icr-stress-value').textContent = '+' + formaterDesimal(d.icr.stress, 2) + ' pp';
+                    }
+                }
+
+                if (d.eiendom) {
+                    const map = {
+                        prisKvm: 're-pris-kvm', areal: 're-areal', utleie: 're-utleie',
+                        ekAndel: 're-ek-andel', tomt: 're-tomt', entreprise: 're-entreprise',
+                        prosjektering: 're-prosjektering', finans: 're-finans', salg: 're-salg',
+                        avgifter: 're-avgifter', uforutsett: 're-uforutsett', byggerente: 're-byggerente'
+                    };
+                    Object.entries(map).forEach(([key, id]) => {
+                        if (!isNaN(d.eiendom[key])) setVal(id, d.eiendom[key]);
+                    });
+                }
+
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+    };
+
+    /* ==================== Eksport ==================== */
+    function eksporterBilde(canvasId, filnavn) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const link = document.createElement('a');
+        link.download = filnavn || 'diagram.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }
+
+    /* ==================== Initialisering ==================== */
+    document.getElementById('icr-stress-slider').addEventListener('input', function() {
+        document.getElementById('icr-stress-value').textContent = '+' + formaterDesimal(parseFloat(this.value), 2) + ' pp';
+    });
+
+    // EBITDA auto-beregning
+    ['icr-ebit', 'icr-avskrivninger'].forEach(id => {
+        document.getElementById(id).addEventListener('input', function() {
+            const ebit = getVal('icr-ebit');
+            const avskr = getVal('icr-avskrivninger');
+            if (!isNaN(ebit) && !isNaN(avskr)) {
+                setVal('icr-ebitda', ebit + avskr);
+            }
+        });
+    });
+
+    // Auto-kostnader ved endring av entreprisekostnad
+    document.getElementById('re-entreprise').addEventListener('input', function() {
+        if (document.getElementById('re-auto-kostnader').checked) {
+            EIENDOM.autoKostnader();
+        }
+    });
+
+    // Last lagrede verdier
+    Lagring.hent();
+
+    // Sjekk at Chart.js er lastet
+    if (typeof Chart === 'undefined') {
+        document.querySelectorAll('.chart-container').forEach(c => {
+            c.innerHTML = '<div class="info-box" style="margin-top:20px">Kunne ikke laste diagrambiblioteket. Sjekk internettilkoblingen og last siden på nytt.</div>';
+        });
+    }
+    </script>
+</body>
+</html>
